@@ -1,0 +1,104 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  username     String   @unique
+  email        String   @unique
+  password     String?
+  bio          String?
+  avatar       String?
+  location     String?
+  github       String?
+  portfolio    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  projects     Project[]
+  posts        BlogPost[]
+  skills       UserSkill[]
+  givenEndorsements Endorsement[] @relation("GivenEndorsements")
+  receivedEndorsements Endorsement[] @relation("ReceivedEndorsements")
+  sentConnections Connection[] @relation("SentConnections")
+  receivedConnections Connection[] @relation("ReceivedConnections")
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  image       String?
+  githubUrl   String?
+  liveUrl     String?
+  technologies String[]
+  createdAt   DateTime @default(now())
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BlogPost {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Skill {
+  id    String @id @default(uuid())
+  name  String @unique
+
+  users UserSkill[]
+}
+
+model UserSkill {
+  id      String @id @default(uuid())
+  userId  String
+  skillId String
+
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+}
+
+model Endorsement {
+  id         String   @id @default(uuid())
+  message    String?
+  createdAt  DateTime @default(now())
+
+  giverId    String
+  receiverId String
+
+  giver      User @relation("GivenEndorsements", fields: [giverId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedEndorsements", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([giverId, receiverId])
+}
+
+model Connection {
+  id          String   @id @default(uuid())
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+
+  senderId    String
+  receiverId  String
+
+  sender      User @relation("SentConnections", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User @relation("ReceivedConnections", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+}
